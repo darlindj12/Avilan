@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paquete Recibido // Defensa de Tesis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090A0F;
+      --glass: rgba(18, 20, 28, 0.78);
+      --border: rgba(3, 218, 198, 0.28);
+      --cyan: #03DAC6;
+      --green: #00FF88;
+      --purple: #BB86FC;
+      --text: #F4F4F6;
+      --muted: #94A3B8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Fondo de red animada */
+    #network-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Resplandor ambiental */
+    .glow-orb {
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.22;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .glow-1 { background: var(--cyan); top: -80px; right: -60px; }
+    .glow-2 { background: var(--purple); bottom: -80px; left: -60px; }
+
+    /* Contenedor principal */
+    .wrapper {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    /* Pantalla de Handshake inicial */
+    .handshake-box {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85rem;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .handshake-box.hidden {
+      display: none;
+    }
+
+    .log-line {
+      margin-bottom: 10px;
+      opacity: 0;
+      transform: translateX(-8px);
+      animation: slideLog 0.35s forwards;
+    }
+
+    .log-ok { color: var(--green); }
+    .log-info { color: var(--cyan); }
+    .log-warn { color: var(--purple); }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      box-shadow: 0 0 12px var(--cyan);
+      transition: width 0.25s ease;
+    }
+
+    /* Tarjeta Final de Dedicatoria */
+    .packet-card {
+      display: none;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.8), 0 0 30px rgba(3, 218, 198, 0.08);
+      animation: cardPop 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .packet-card.visible {
+      display: block;
+    }
+
+    /* Barra superior tipo cabecera de paquete */
+    .packet-topbar {
+      background: rgba(10, 12, 18, 0.85);
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.75rem;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.6s infinite;
+    }
+
+    .protocol-tag {
+      color: var(--cyan);
+      background: rgba(3, 218, 198, 0.1);
+      padding: 3px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(3, 218, 198, 0.25);
+    }
+
+    /* Métricas de red */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .telemetry-item {
+      padding: 12px 10px;
+      text-align: center;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .telemetry-item:last-child { border-right: none; }
+
+    .t-label {
+      display: block;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .t-value {
+      display: block;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .t-value.highlight { color: var(--green); }
+
+    /* Cuerpo del mensaje */
+    .card-content {
+      padding: 28px 26px 24px;
+    }
+
+    .route-badge {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.78rem;
+      color: var(--purple);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 18px;
+      background: linear-gradient(120deg, #FFFFFF 30%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .message-area {
+      background: rgba(0, 0, 0, 0.32);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 12px 12px 0;
+      padding: 18px 20px;
+      font-size: 0.98rem;
+      line-height: 1.75;
+      color: #E2E8F0;
+      min-height: 130px;
+      white-space: pre-line;
+      margin-bottom: 22px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--green);
+      vertical-align: middle;
+      margin-left: 3px;
+      animation: blink 0.8s infinite;
+    }
+
+    /* Pie y botón ACK */
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 16px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    .sender-info {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .sender-info strong {
+      color: var(--text);
+      display: block;
+      font-size: 0.88rem;
+    }
+
+    .ack-btn {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #090A0F;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(3, 218, 198, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ack-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.55);
+    }
+
+    .ack-btn.confirmed {
+      background: rgba(0, 255, 136, 0.14);
+      color: var(--green);
+      border: 1px solid var(--green);
+      box-shadow: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.5; }
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    @keyframes slideLog {
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes cardPop {
+      from { opacity: 0; transform: scale(0.94) translateY(16px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 1.32rem; }
+      .card-content { padding: 22px 18px; }
+      .card-footer { flex-direction: column; align-items: stretch; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="network-canvas"></canvas>
+  <div class="glow-orb glow-1"></div>
+  <div class="glow-orb glow-2"></div>
+
+  <div class="wrapper">
+    <!-- FASE 1: Simulación de Handshake de Red -->
+    <div class="handshake-box" id="handshake-screen">
+      <div id="boot-logs"></div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- FASE 2: Tarjeta Principal -->
+    <main class="packet-card" id="main-card">
+      <div class="packet-topbar">
+        <div class="live-indicator">
+          <span class="pulse-dot"></span>
+          <span>ENLACE ESTABLECIDO</span>
+        </div>
+        <span class="protocol-tag">ISUM • 2026</span>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-item">
+          <span class="t-label">Estado</span>
+          <span class="t-value highlight">200 OK</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="t-label">Pérdida</span>
+          <span class="t-value">0.0%</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="t-label">Destino</span>
+          <span class="t-value">TESIS LISTO</span>
+        </div>
+      </div>
+
+      <div class="card-content">
+        <div class="route-badge">
+          <span>●</span> MAT → C++ → TELEPROCESOS → TESIS
+        </div>
+
+        <h1 id="profesor-titulo"></h1>
+
+        <div class="message-area">
+          <span id="typed-text"></span><span class="cursor" id="cursor"></span>
+        </div>
+
+        <div class="card-footer">
+          <div class="sender-info">
+            <strong id="estudiante-nombre"></strong>
+            <span id="fecha-texto"></span>
+          </div>
+          <button class="ack-btn" id="ack-button" onclick="sendAck()">
+            Enviar ACK [Recibido]
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    //  CONFIGURACIÓN DE TU DEDICATORIA
+    // =========================================================================
+    const CONFIG = {
+      profesor: "Para el Profesor José Avilán",
+      dedicatoria: `Gracias por todo el apoyo a lo largo de estos tres trimestres. Entre matemáticas, C++, teleprocesos y ahora la tesis, siempre estuviste ahí orientándome y sumando en cada etapa del camino.\n\nMás allá de las materias, te agradezco de verdad por darme ánimos cada vez que lo necesitaba y ayudarme a no bajar el ritmo cuando el cansancio pesaba.\n\nComo dicen por ahí: el que no conoce al ISUM, a cualquier IUTA le reza... pero la verdad es que tener un profe como tú hizo toda la diferencia. ¡Gracias por tanto, profe!`,
+      firma: "Atentamente, Darlin Arvelo",
+      subtituloFirma: "TSU en Informática • ISUM 2026"
+    };
+    // =========================================================================
+
+    document.getElementById("profesor-titulo").textContent = CONFIG.profesor;
+    document.getElementById("estudiante-nombre").textContent = CONFIG.firma;
+    document.getElementById("fecha-texto").textContent = CONFIG.subtituloFirma;
+
+    // 1. Animación de Handshake inicial
+    const logs = [
+      { text: "> Verificando rutas: Matemáticas, C++, Teleprocesos...", cls: "log-info", pct: 25 },
+      { text: "> Handshake TCP [SYN -> SYN-ACK -> ACK] completado (1ms)", cls: "log-ok", pct: 55 },
+      { text: "> Cargando agradecimientos de 3 trimestres y defensa de tesis...", cls: "log-warn", pct: 85 },
+      { text: "> Paquete entregado sin pérdida. Mostrando mensaje...", cls: "log-ok", pct: 100 }
+    ];
+
+    const logsContainer = document.getElementById("boot-logs");
+    const progressBar = document.getElementById("progress-bar");
+
+    logs.forEach((item, index) => {
+      setTimeout(() => {
+        const div = document.createElement("div");
+        div.className = `log-line ${item.cls}`;
+        div.textContent = item.text;
+        logsContainer.appendChild(div);
+        progressBar.style.width = item.pct + "%";
+      }, index * 480);
+    });
+
+    // Cambiar a la tarjeta principal y arrancar efecto máquina de escribir
+    setTimeout(() => {
+      document.getElementById("handshake-screen").classList.add("hidden");
+      document.getElementById("main-card").classList.add("visible");
+      typeWriter(CONFIG.dedicatoria, 0);
+    }, logs.length * 480 + 450);
+
+    function typeWriter(text, i) {
+      if (i < text.length) {
+        document.getElementById("typed-text").textContent += text.charAt(i);
+        setTimeout(() => typeWriter(text, i + 1), 22);
+      }
+    }
+
+    // 2. Fondo animado de nodos y paquetes de red (Canvas)
+    const canvas = document.getElementById("network-canvas");
+    const ctx = canvas.getContext("2d");
+    let width, height, nodes = [], bursts = [];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const nodeCount = Math.min(42, Math.floor((width * height) / 22000));
+    for (let i = 0; i < nodeCount; i++) {
+      nodes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: (Math.random() - 0.5) * 0.55,
+        r: Math.random() * 2 + 1.5
+      });
+    }
+
+    function sendAck() {
+      const btn = document.getElementById("ack-button");
+      btn.textContent = "ACK Confirmado ✓";
+      btn.classList.add("confirmed");
+
+      for (let i = 0; i < 45; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 2;
+        bursts.push({
+          x: width / 2,
+          y: height / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color: Math.random() > 0.5 ? "#00FF88" : "#03DAC6"
+        });
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n1 = nodes[i];
+        n1.x += n1.vx;
+        n1.y += n1.vy;
+
+        if (n1.x < 0 || n1.x > width) n1.vx *= -1;
+        if (n1.y < 0 || n1.y > height) n1.vy *= -1;
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const n2 = nodes[j];
+          const dx = n1.x - n2.x;
+          const dy = n1.y - n2.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 145) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(3, 218, 198, ${(1 - dist / 145) * 0.22})`;
+            ctx.lineWidth = 1;
+            ctx.moveTo(n1.x, n1.y);
+            ctx.lineTo(n2.x, n2.y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(n1.x, n1.y, n1.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 255, 136, 0.55)";
+        ctx.fill();
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const p = bursts[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.02;
+        if (p.life <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 4, 4);
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
